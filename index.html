@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام انصراف الطلاب </title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f4c81;
+      --primary-dark: #093255;
+      --accent: #0d9488;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --ok: #16a34a;
+      --border: #e2e8f0;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+    }
+    .school-logo {
+      width: auto;
+      max-width: 92%;
+      height: auto;
+      max-height: 95px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin: 0 auto 12px;
+      display: block;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+    }
+    header h1 { margin: 0; font-size: 1.45rem; font-weight: 800; }
+    header p { margin: 4px 0 0; opacity: 0.92; font-size: 0.95rem; }
+
+    .nav-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      padding: 9px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 18px auto;
+      padding: 0 14px 30px;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+    }
+    .hidden { display: none !important; }
+    h2 { margin: 0 0 14px; font-size: 1.2rem; color: var(--primary-dark); }
+    label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.95rem; }
+    select, input[type="text"], input[type="password"], input[type="time"], input[type="date"], textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 1rem;
+      background: #fff;
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,76,129,0.12); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-success { background: var(--ok); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-block { width: 100%; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+    .alert-warn { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .alert-err { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .alert-info { background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc; }
+
+    .wait-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .wait-card {
+      background: #fff;
+      border: 2px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .wait-card.delayed { border-color: #f59e0b; background: #fffbeb; }
+    .wait-name { font-size: 1.25rem; font-weight: 800; color: var(--primary-dark); }
+    .wait-meta { color: var(--muted); font-size: 0.9rem; display: flex; justify-content: space-between; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-num { font-size: 1.9rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.9rem; color: var(--muted); font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.93rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { background: #f1f5f9; font-weight: 800; }
+
+    footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <img src="logo.png" alt="شعار مدرسة عالي الابتدائية للبنين" class="school-logo" onerror="this.style.display='none'" />
+  <h1>نظام انصراف الطلاب</h1>
+  <p>مدرسة عالي الابتدائية للبنين</p>
+</header>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" data-view="parent" onclick="switchView('parent')">واجهة ولي الأمر</button>
+  <button class="tab-btn" data-view="teacher" onclick="switchView('teacher')">لوحة عرض المعلمة</button>
+  <button class="tab-btn" data-view="admin" onclick="switchView('admin')">لوحة تحكم الإدارة</button>
+</nav>
+
+<main>
+  <div id="globalLoading" class="alert alert-info">جاري تحميل بيانات المدرسة...</div>
+
+  <!-- 1) واجهة ولي الأمر -->
+  <section id="view-parent" class="hidden">
+    <div id="closedBanner" class="alert alert-warn hidden"></div>
+
+    <div class="card" id="parentFormCard">
+      <h2>تسجيل وصول ولي الأمر</h2>
+      <div id="parentMsg" class="hidden"></div>
+
+      <div id="parentInputs">
+        <div style="margin-bottom: 14px;">
+          <label for="pClass">1. اختر الصف</label>
+          <select id="pClass" onchange="onParentClassChange()">
+            <option value="">-- اختر الصف --</option>
+          </select>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+          <label for="pStudent">2. اختر اسم الطالب</label>
+          <select id="pStudent" disabled onchange="onParentStudentChange()">
+            <option value="">-- اختر الصف أولاً --</option>
+          </select>
+        </div>
+
+        <button id="submitBtn" class="btn btn-primary btn-block" onclick="submitSingleStudent()" disabled>
+          إرسال طلب الانصراف
+        </button>
+      </div>
+
+      <div id="parentDoneBox" class="hidden" style="text-align: center; margin-top: 12px;">
+        <button class="btn btn-success btn-block" onclick="resetForAnotherStudent()">
+          + طلب انصراف طالب آخر
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) لوحة عرض المعلمة -->
+  <section id="view-teacher" class="hidden">
+    <div id="teacherLoginCard" class="card" style="max-width:420px; margin:auto;">
+      <h2>دخول لوحة المعلمة</h2>
+      <div id="teacherLoginErr" class="alert alert-err hidden"></div>
+      <label for="tPass">كلمة سر المعلمات</label>
+      <input type="password" id="tPass" placeholder="أدخلي كلمة السر..." onkeydown="if(event.key==='Enter') loginTeacher()" />
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="loginTeacher()">دخول</button>
+    </div>
+
+    <div id="teacherDash" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <div style="flex:1; min-width:200px;">
+            <label for="tClass">اختيار الصف للمتابعة</label>
+            <select id="tClass" onchange="onTeacherClassChange()">
+              <option value="">-- اختاري الصف --</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
+            <button id="soundToggleBtn" class="btn btn-outline" onclick="toggleSound()">🔔 الصوت: مفعل</button>
+            <button class="btn btn-outline" onclick="fetchTeacherList()">تحديث الآن</button>
+            <button class="btn btn-danger" onclick="logoutTeacher()">خروج</button>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.9rem;">
+          <span>بانتظار الخروج: <strong id="tWaitCount">0</strong> | تم انصرافهم اليوم: <strong id="tDoneCount">0</strong></span>
+          <span>تحديث تلقائي كل 8 ثوانٍ</span>
+        </div>
+      </div>
+
+      <div id="teacherWaitingArea" class="wait-grid"></div>
+      <div id="teacherEmpty" class="card hidden" style="text-align:center; color:var(--muted);">
+        لا يوجد طلاب بانتظار الخروج في هذا الصف حالياً.
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) لوحة تحكم الإدارة -->
+  <section id="view-admin" class="hidden">
+    <div id="adminLoginCard" class="card" style="max-width:420px; margin:auto;">
+      <h2>دخول لوحة الإدارة</h2>
+      <div id="adminLoginErr" class="alert alert-err hidden"></div>
+      <label for="aPass">كلمة سر الإدارة</label>
+      <input type="password" id="aPass" placeholder="أدخلي كلمة سر الإدارة..." onkeydown="if(event.key==='Enter') loginAdmin()" />
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="loginAdmin()">دخول</button>
+    </div>
+
+    <div id="adminDash" class="hidden">
+      <div class="card">
+        <div class="toolbar">
+          <h2 style="margin:0;">متابعة الانصراف اليومية</h2>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-outline" onclick="fetchAdminData()">تحديث</button>
+            <button class="btn btn-danger" onclick="logoutAdmin()">خروج</button>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-num" id="aWaitTotal">0</div>
+            <div class="stat-lbl">بانتظار الخروج الآن</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" style="color:var(--ok);" id="aDoneTotal">0</div>
+            <div class="stat-lbl">تم انصرافهم اليوم</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-num" style="font-size:1.3rem;" id="aStatusBadge">--</div>
+            <div class="stat-lbl">حالة استقبال الطلبات</div>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>الصف</th><th>منتظر</th><th>تم انصرافه</th></tr>
+            </thead>
+            <tbody id="aClassSummary"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>التحكم بوقت استقبال الطلبات</h2>
+        <div id="aSettingsMsg" class="hidden"></div>
+        <div class="grid-2">
+          <div>
+            <label for="aOpenMode">وضع النظام</label>
+            <select id="aOpenMode">
+              <option value="مفتوح">مفتوح الآن يدوياً</option>
+              <option value="تلقائي">تلقائي (حسب وقت البداية والنهاية)</option>
+              <option value="مغلق">مغلق الآن يدوياً</option>
+            </select>
+          </div>
+          <div>
+            <label for="aStartTime">وقت البداية</label>
+            <input type="time" id="aStartTime" />
+          </div>
+          <div>
+            <label for="aEndTime">وقت النهاية</label>
+            <input type="time" id="aEndTime" />
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <label for="aClosedMsg">رسالة الإغلاق لولي الأمر</label>
+          <input type="text" id="aClosedMsg" />
+        </div>
+        <button class="btn btn-primary" style="margin-top:12px;" onclick="saveAdminSettings()">حفظ إعدادات الوقت</button>
+      </div>
+
+      <div class="card">
+        <h2>تصدير تقرير Excel</h2>
+        <div class="grid-2">
+          <div>
+            <label for="aFromDate">من تاريخ</label>
+            <input type="date" id="aFromDate" />
+          </div>
+          <div>
+            <label for="aToDate">إلى تاريخ</label>
+            <input type="date" id="aToDate" />
+          </div>
+        </div>
+        <button class="btn btn-success" style="margin-top:12px;" onclick="exportExcel()">تحميل ملف Excel (.xlsx)</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  مدرسة عالي الابتدائية للبنين — إعداد: أ. خديجة الشغل | مديرة المدرسة: أ. بدرية الرويعي
+</footer>
+
+<script>
+  // ضعي رابط نشر Google Apps Script هنا بعد النشر
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwWn0ZW8PSYHcimwZat5qUgEhiOSttgfeQj9MzO7oIy1u_Wzy99qwspL9CljY-LlqkUBw/exec';
+
+  let appInit = { classes: [], byClass: {}, isOpen: true, closedMessage: '', startTime: '', endTime: '', today: '' };
+  let teacherPass = sessionStorage.getItem('t_pass') || '';
+  let adminPass = sessionStorage.getItem('a_pass') || '';
+  let teacherTimer = null;
+  let lastWaitIds = new Set();
+  let soundEnabled = true;
+
+  async function apiGet(action) {
+    const res = await fetch(`${SCRIPT_URL}?action=${encodeURIComponent(action)}&t=${Date.now()}`);
+    return res.json();
+  }
+
+  async function apiPost(payload) {
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
+  }
+
+  function showAlert(el, msg, type = 'info') {
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+
+  function playChime() {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(660, ctx.currentTime);
+      o.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+      g.gain.setValueAtTime(0.18, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundToggleBtn').textContent = soundEnabled ? '🔔 الصوت: مفعل' : '🔕 الصوت: صامت';
+    if (soundEnabled) playChime();
+  }
+
+  function switchView(view) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+    ['parent', 'teacher', 'admin'].forEach(v => {
+      document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+    });
+
+    stopTeacherPolling();
+    if (view === 'teacher' && teacherPass) {
+      document.getElementById('teacherLoginCard').classList.add('hidden');
+      document.getElementById('teacherDash').classList.remove('hidden');
+      startTeacherPolling();
+    } else if (view === 'admin' && adminPass) {
+      document.getElementById('adminLoginCard').classList.add('hidden');
+      document.getElementById('adminDash').classList.remove('hidden');
+      fetchAdminData();
+    }
+  }
+
+  async function initApp() {
+    const loader = document.getElementById('globalLoading');
+    try {
+      const data = await apiGet('getInit');
+      if (!data.ok) throw new Error(data.error || 'تعذر تحميل البيانات');
+      appInit = data;
+
+      const pClass = document.getElementById('pClass');
+      const tClass = document.getElementById('tClass');
+      pClass.innerHTML = '<option value="">-- اختر الصف --</option>';
+      tClass.innerHTML = '<option value="">-- اختاري الصف --</option>';
+      data.classes.forEach(c => {
+        pClass.add(new Option(c, c));
+        tClass.add(new Option(c, c));
+      });
+
+      document.getElementById('aFromDate').value = data.today;
+      document.getElementById('aToDate').value = data.today;
+
+      const closedBanner = document.getElementById('closedBanner');
+      const formCard = document.getElementById('parentFormCard');
+      if (!data.isOpen) {
+        closedBanner.textContent = `${data.closedMessage} (الوقت المحدد: من ${data.startTime} إلى ${data.endTime})`;
+        closedBanner.classList.remove('hidden');
+        formCard.classList.add('hidden');
+      } else {
+        closedBanner.classList.add('hidden');
+        formCard.classList.remove('hidden');
+      }
+
+      loader.classList.add('hidden');
+      const urlView = new URLSearchParams(location.search).get('view');
+      switchView(['parent', 'teacher', 'admin'].includes(urlView) ? urlView : 'parent');
+    } catch (err) {
+      showAlert(loader, 'تعذر الاتصال بالخادم. تأكدي من رابط SCRIPT_URL وإعدادات النشر.', 'err');
+    }
+  }
+
+  // ===== ولي الأمر (قائمتان منسدلتان + طلب طالب آخر) =====
+  function onParentClassChange() {
+    const cls = document.getElementById('pClass').value;
+    const stSelect = document.getElementById('pStudent');
+    const btn = document.getElementById('submitBtn');
+
+    stSelect.innerHTML = '';
+    btn.disabled = true;
+
+    if (!cls) {
+      stSelect.add(new Option('-- اختر الصف أولاً --', ''));
+      stSelect.disabled = true;
+      return;
+    }
+
+    const list = appInit.byClass[cls] || [];
+    if (list.length === 0) {
+      stSelect.add(new Option('لا توجد أسماء مسجلة لهذا الصف', ''));
+      stSelect.disabled = true;
+      return;
+    }
+
+    stSelect.add(new Option('-- اختر اسم الطالب --', ''));
+    list.forEach(name => stSelect.add(new Option(name, name)));
+    stSelect.disabled = false;
+  }
+
+  function onParentStudentChange() {
+    const cls = document.getElementById('pClass').value;
+    const name = document.getElementById('pStudent').value;
+    document.getElementById('submitBtn').disabled = !(cls && name);
+  }
+
+  async function submitSingleStudent() {
+    const cls = document.getElementById('pClass').value;
+    const name = document.getElementById('pStudent').value;
+    if (!cls || !name) return;
+
+    const btn = document.getElementById('submitBtn');
+    const msgEl = document.getElementById('parentMsg');
+    btn.disabled = true;
+    btn.textContent = 'جاري الإرسال...';
+
+    try {
+      const res = await apiPost({
+        action: 'submitDismissal',
+        students: [{ className: cls, studentName: name }]
+      });
+
+      if (!res.ok) {
+        showAlert(msgEl, res.error || 'حدث خطأ أثناء الإرسال', 'err');
+        btn.disabled = false;
+        btn.textContent = 'إرسال طلب الانصراف';
+        return;
+      }
+
+      if (res.added && res.added.length > 0) {
+        showAlert(msgEl, `تم إبلاغ معلمة الصف (${cls}) بوصول ولي أمر الطالب: ${name}. يرجى الانتظار دقائق.`, 'ok');
+      } else if (res.duplicates && res.duplicates.length > 0) {
+        showAlert(msgEl, `طلب الطالب ${name} (${cls}) مسجل مسبقاً اليوم.`, 'warn');
+      }
+
+      document.getElementById('parentInputs').classList.add('hidden');
+      document.getElementById('parentDoneBox').classList.remove('hidden');
+    } catch (e) {
+      showAlert(msgEl, 'حدث خطأ في الاتصال، يرجى المحاولة مجدداً.', 'err');
+      btn.disabled = false;
+      btn.textContent = 'إرسال طلب الانصراف';
+    }
+  }
+
+  function resetForAnotherStudent() {
+    document.getElementById('parentMsg').classList.add('hidden');
+    document.getElementById('parentDoneBox').classList.add('hidden');
+    document.getElementById('parentInputs').classList.remove('hidden');
+    document.getElementById('pStudent').value = '';
+    const btn = document.getElementById('submitBtn');
+    btn.textContent = 'إرسال طلب الانصراف';
+    btn.disabled = true;
+  }
+
+  // ===== المعلمة =====
+  async function loginTeacher() {
+    const pass = document.getElementById('tPass').value.trim();
+    const errEl = document.getElementById('teacherLoginErr');
+    if (!pass) return;
+    const res = await apiPost({ action: 'loginTeacher', password: pass });
+    if (!res.ok) {
+      showAlert(errEl, res.error || 'كلمة السر غير صحيحة', 'err');
+      return;
+    }
+    errEl.classList.add('hidden');
+    teacherPass = pass;
+    sessionStorage.setItem('t_pass', pass);
+    document.getElementById('teacherLoginCard').classList.add('hidden');
+    document.getElementById('teacherDash').classList.remove('hidden');
+    startTeacherPolling();
+  }
+
+  function logoutTeacher() {
+    stopTeacherPolling();
+    teacherPass = '';
+    sessionStorage.removeItem('t_pass');
+    document.getElementById('tPass').value = '';
+    document.getElementById('teacherDash').classList.add('hidden');
+    document.getElementById('teacherLoginCard').classList.remove('hidden');
+  }
+
+  function onTeacherClassChange() {
+    lastWaitIds = new Set();
+    fetchTeacherList();
+  }
+
+  function startTeacherPolling() {
+    stopTeacherPolling();
+    fetchTeacherList();
+    teacherTimer = setInterval(fetchTeacherList, 8000);
+  }
+
+  function stopTeacherPolling() {
+    if (teacherTimer) clearInterval(teacherTimer);
+    teacherTimer = null;
+  }
+
+  async function fetchTeacherList() {
+    const cls = document.getElementById('tClass').value;
+    const area = document.getElementById('teacherWaitingArea');
+    const empty = document.getElementById('teacherEmpty');
+    if (!cls || !teacherPass) {
+      area.innerHTML = '';
+      empty.classList.add('hidden');
+      return;
+    }
+    try {
+      const res = await apiPost({ action: 'getTeacherList', password: teacherPass, className: cls });
+      if (res.authError) { logoutTeacher(); return; }
+      if (!res.ok) return;
+
+      document.getElementById('tWaitCount').textContent = res.waiting.length;
+      document.getElementById('tDoneCount').textContent = res.dismissedCount;
+
+      const currentIds = new Set(res.waiting.map(w => w.id));
+      let hasNew = false;
+      currentIds.forEach(id => { if (!lastWaitIds.has(id)) hasNew = true; });
+      if (hasNew && lastWaitIds.size >= 0 && res.waiting.length > 0 && lastWaitIds.size > 0) {
+        playChime();
+      }
+      lastWaitIds = currentIds;
+
+      area.innerHTML = '';
+      if (res.waiting.length === 0) {
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        res.waiting.forEach(st => {
+          const card = document.createElement('div');
+          card.className = 'wait-card' + (st.waitMinutes >= 5 ? ' delayed' : '');
+          card.innerHTML = `
+            <div class="wait-name">${st.studentName}</div>
+            <div class="wait-meta">
+              <span>وصل: ${st.arrivalTime.slice(0,5)}</span>
+              <strong>منذ ${st.waitMinutes} د</strong>
+            </div>
+            <button class="btn btn-success btn-block" onclick="confirmDismiss('${st.id}', this)">تم الانصراف ✓</button>
+          `;
+          area.appendChild(card);
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function confirmDismiss(id, btn) {
+    btn.disabled = true;
+    btn.textContent = 'جاري الحفظ...';
+    const res = await apiPost({ action: 'markDismissed', password: teacherPass, id });
+    if (res.ok) fetchTeacherList();
+    else { btn.disabled = false; btn.textContent = 'تم الانصراف ✓'; }
+  }
+
+  // ===== الإدارة =====
+  async function loginAdmin() {
+    const pass = document.getElementById('aPass').value.trim();
+    const errEl = document.getElementById('adminLoginErr');
+    if (!pass) return;
+    const res = await apiPost({ action: 'loginAdmin', password: pass });
+    if (!res.ok) {
+      showAlert(errEl, res.error || 'كلمة السر غير صحيحة', 'err');
+      return;
+    }
+    errEl.classList.add('hidden');
+    adminPass = pass;
+    sessionStorage.setItem('a_pass', pass);
+    document.getElementById('adminLoginCard').classList.add('hidden');
+    document.getElementById('adminDash').classList.remove('hidden');
+    fetchAdminData();
+  }
+
+  function logoutAdmin() {
+    adminPass = '';
+    sessionStorage.removeItem('a_pass');
+    document.getElementById('aPass').value = '';
+    document.getElementById('adminDash').classList.add('hidden');
+    document.getElementById('adminLoginCard').classList.remove('hidden');
+  }
+
+  async function fetchAdminData() {
+    if (!adminPass) return;
+    const fromDate = document.getElementById('aFromDate').value || appInit.today;
+    const toDate = document.getElementById('aToDate').value || appInit.today;
+    const res = await apiPost({ action: 'getAdminData', password: adminPass, fromDate, toDate });
+    if (res.authError) { logoutAdmin(); return; }
+    if (!res.ok) return;
+
+    document.getElementById('aWaitTotal').textContent = res.summary.totalWaitingToday;
+    document.getElementById('aDoneTotal').textContent = res.summary.totalDismissedToday;
+    document.getElementById('aStatusBadge').textContent = res.isOpen ? '🟢 مفتوح' : '🔴 مغلق';
+
+    document.getElementById('aOpenMode').value = res.settings.openMode || 'مفتوح';
+    document.getElementById('aStartTime').value = (res.settings.startTime || '12:30').slice(0,5);
+    document.getElementById('aEndTime').value = (res.settings.endTime || '14:30').slice(0,5);
+    document.getElementById('aClosedMsg').value = res.settings.closedMessage || '';
+
+    const tbody = document.getElementById('aClassSummary');
+    tbody.innerHTML = '';
+    if (res.summary.byClass.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--muted);">لا توجد طلبات مسجلة اليوم بعد.</td></tr>';
+    } else {
+      res.summary.byClass.forEach(c => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${c.className}</td><td>${c.waiting}</td><td>${c.dismissed}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+  }
+
+  async function saveAdminSettings() {
+    const msg = document.getElementById('aSettingsMsg');
+    const res = await apiPost({
+      action: 'updateSettings',
+      password: adminPass,
+      openMode: document.getElementById('aOpenMode').value,
+      startTime: document.getElementById('aStartTime').value,
+      endTime: document.getElementById('aEndTime').value,
+      closedMessage: document.getElementById('aClosedMsg').value
+    });
+    if (res.ok) {
+      showAlert(msg, 'تم حفظ إعدادات الوقت بنجاح.', 'ok');
+      fetchAdminData();
+    } else {
+      showAlert(msg, res.error || 'فشل الحفظ', 'err');
+    }
+  }
+
+  async function exportExcel() {
+    const fromDate = document.getElementById('aFromDate').value || appInit.today;
+    const toDate = document.getElementById('aToDate').value || appInit.today;
+    const res = await apiPost({ action: 'getAdminData', password: adminPass, fromDate, toDate });
+    if (!res.ok) return;
+
+    const rows = res.records.map(r => ({
+      'التاريخ': r.date,
+      'الصف': r.className,
+      'اسم الطالب': r.studentName,
+      'وقت الوصول': r.arrivalTime,
+      'وقت الخروج': r.exitTime,
+      'مدة الانتظار (دقيقة)': r.waitMinutes,
+      'الحالة': r.status
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'ملاحظة': 'لا توجد سجلات في الفترة المحددة' }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'سجل الانصراف');
+    XLSX.writeFile(wb, `انصراف_الطلاب_${fromDate}_الى_${toDate}.xlsx`);
+  }
+
+  initApp();
+</script>
+</body>
+</html>
